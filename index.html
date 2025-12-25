@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Una Aventura Navideña para Ana</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        :root {
+            --pixel-font: 'Press Start 2P', cursive;
+            --bg-color: #2c1836;
+            --text-color: #ffffff;
+            --accent-color: #d42c2c;
+            --box-border: 4px solid #ffffff;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100%;
+            font-family: var(--pixel-font);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            image-rendering: pixelated; 
+        }
+
+        #game-container {
+            width: 100%; height: 100%;
+            position: relative;
+        }
+
+        .scene {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: opacity 0.5s ease-in-out;
+            overflow: hidden; /* Para que la imagen de fondo no se salga */
+        }
+
+        /* --- CLASES PARA FONDOS EN HTML --- */
+        .bg-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover; /* Hace que la imagen llene la pantalla sin deformarse */
+            pointer-events: none; /* Para que los clicks pasen a través del fondo */
+        }
+
+        .bg-back { z-index: 1; } /* Capa de paisaje */
+        .bg-front { z-index: 2; opacity: 0.6; mix-blend-mode: screen; } /* Capa de efectos (nieve, luces) */
+
+        /* Contenedor para que los objetos del juego estén ENCIMA de los fondos */
+        .game-content {
+            position: relative;
+            z-index: 10; 
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hidden { opacity: 0; pointer-events: none; z-index: -1; }
+        .active { opacity: 1; pointer-events: auto; z-index: 100; }
+
+        /* --- BOTONES Y OBJETOS --- */
+        .pixel-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: 4px solid #ffcc00;
+            padding: 15px 30px;
+            font-family: var(--pixel-font);
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 6px #990000;
+            margin-top: 20px;
+        }
+        .pixel-btn:active { transform: translateY(4px); box-shadow: 0 2px #990000; }
+
+        .black-screen { background-color: #000 !important; }
+
+        .npc-container {
+            position: absolute; bottom: 20px; left: 20px;
+            display: flex; align-items: flex-end;
+            z-index: 20;
+        }
+
+        .npc-avatar {
+            width: 100px; height: 100px;
+            background-image: url('oscar.png'); /* Avatar placeholder */
+            background-size: contain; background-repeat: no-repeat;
+            margin-right: 10px;
+        }
+
+        .dialogue-box {
+            background-color: #000; border: var(--box-border);
+            padding: 15px; font-size: 12px; max-width: 300px;
+            text-align: left; line-height: 1.5;
+        }
+
+        .clickable-object { cursor: pointer; transition: transform 0.2s; z-index: 15; }
+        .clickable-object:hover { transform: scale(1.05); }
+
+        .arrow-next {
+            position: absolute; right: 30px; top: 50%;
+            font-size: 40px; cursor: pointer;
+            animation: bounceRight 1s infinite; display: none; z-index: 30;
+            text-shadow: 2px 2px #000;
+        }
+
+        @keyframes bounceRight {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+        }
+
+        .shiny-gift { animation: shine 1.5s infinite alternate; }
+        @keyframes shine {
+            from { filter: brightness(100%); transform: scale(1); }
+            to { filter: brightness(130%); transform: scale(1.05); }
+        }
+
+        /* --- MODALES --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex;
+            justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal-content {
+            background: #222; border: var(--box-border);
+            padding: 30px; max-width: 80%; width: 500px; text-align: center;
+        }
+        .pretty-box {
+            border: 6px solid gold; background: #3a0e0e;
+            display: flex; gap: 20px; align-items: center; text-align: left;
+        }
+        .pretty-text-area { flex: 1; font-size: 12px; line-height: 1.6; }
+        .pretty-image-area { flex: 1; display: flex; justify-content: center; align-items: center; }
+        .pretty-image-area img { max-width: 100%; max-height: 200px; border: 3px solid white; }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+
+    <div id="scene-intro" class="scene active">
+        <div class="game-content">
+            <h1>¡Bienvenida, Ana!</h1>
+            <button class="pixel-btn" onclick="startTransition()">Jugar</button>
+        </div>
+    </div>
+
+    <div id="scene-trans1" class="scene hidden black-screen">
+        <div class="game-content">
+            <h2 style="font-size: 18px;">Que comience la navidad...</h2>
+        </div>
+    </div>
+
+    <div id="scene-house" class="scene hidden">
+        <img src="unnamed.jpg" class="bg-layer bg-back" alt="Fondo Casa">  <div class="game-content">
+            <img src="casita2.png" alt="Casa" class="clickable-object" style="width: 300px;" onclick="openHouseModal()">
+
+            <div class="npc-container">
+                <div class="npc-avatar"></div>
+                <div class="dialogue-box" id="npc-dialogue-house">Toca la casa</div>
+            </div>
+            <div class="arrow-next" id="arrow-house" onclick="goToScene('scene-tree')">➡</div>
+        </div>
+    </div>
+
+    <div id="scene-tree" class="scene hidden">
+        <img src="arbolito.jpg" class="bg-layer bg-back" alt="Fondo Bosque"> <div class="game-content">
+            <div style="position: relative; width: 400px; height: 500px; display: flex; justify-content: center; align-items: flex-end;">
+                <img src="ARBOL.png" alt="Arbol" style="height: 500px;">
+                
+                <img src="regalo.png" class="clickable-object shiny-gift" style="width:90px; position:absolute; bottom:20px; left:80px;" onclick="openGift(1, this)">
+                <img src="regalo.png" class="clickable-object shiny-gift" style="width:90px; position:absolute; bottom:30px; right:80px; filter: hue-rotate(90deg);" onclick="openGift(2, this)">
+                <img src="regalo.png" class="clickable-object shiny-gift" style="width:90px; position:absolute; bottom:10px; left:170px; filter: hue-rotate(180deg);" onclick="openGift(3, this)">
+            </div>
+
+            <div class="npc-container">
+                <div class="npc-avatar"></div>
+                <div class="dialogue-box" id="npc-dialogue-tree">Mira esos regalos...</div>
+            </div>
+            <div class="arrow-next" id="arrow-tree" onclick="goToScene('scene-final')">➡</div>
+        </div>
+    </div>
+
+    <div id="scene-final" class="scene hidden">
+        <img src="camino.jpg" class="bg-layer bg-back" alt="Fondo Final"> <div class="bg-layer bg-front" style="background: linear-gradient(to top, #d42c2c, transparent); opacity: 0.4;"></div> <div class="game-content">
+            <img src="corazon.png" class="clickable-object shiny-gift" style="width: 150px; margin-bottom: 150px;" onclick="openFinalModal()">
+
+            <div class="npc-container">
+                <div class="npc-avatar"></div>
+                <div class="dialogue-box" id="npc-dialogue-final">El final del camino. Toca el corazón.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="scene-outro" class="scene hidden black-screen">
+        <div class="game-content">
+            <h1 style="color: gold;">¡Feliz Navidad!</h1>
+        </div>
+    </div>
+
+</div>
+
+<div id="modal-house" class="modal-overlay hidden">
+    <div class="modal-content">
+        <p>Si tus ojos fueran fuego, nunca sentiría frío de tanto pensarlos, y esos ojos serían la estrella de mi arbolito de navidad.</p>
+        <button class="pixel-btn" onclick="closeModal('modal-house'); completeHouseTask();">Salir de la casa</button>
+    </div>
+</div>
+
+<div id="modal-gift-1" class="modal-overlay hidden">
+    <div class="modal-content" style="background-color: #361818;">
+        <p>Este primer regalo representa lo feliz que me haces cada día.</p>
+        <button class="pixel-btn" onclick="closeModal('modal-gift-1'); checkGifts();">Cerrar regalo</button>
+    </div>
+</div>
+<div id="modal-gift-2" class="modal-overlay hidden">
+    <div class="modal-content" style="background-color: #183622;">
+        <p>Este segundo regalo es por todos los momentos compartidos y por lo linda que eres todos los días, aunque no te vea, sé que siempre estás bonita.</p>
+        <button class="pixel-btn" onclick="closeModal('modal-gift-2'); checkGifts();">Cerrar regalo</button>
+    </div>
+</div>
+<div id="modal-gift-3" class="modal-overlay hidden">
+    <div class="modal-content" style="background-color: #182036;">
+        <p>Y el tercero, aunque no pueda ser físico, te quiero desear todas las bendiciones del mundo, para que hasta la otra navidad, sea perfecta.</p>
+        <button class="pixel-btn" onclick="closeModal('modal-gift-3'); checkGifts();">Cerrar regalo</button>
+    </div>
+</div>
+
+<div id="modal-final" class="modal-overlay hidden">
+    <div class="modal-content pretty-box">
+        <div class="pretty-text-area">
+            Analía de mi corazón, eres el mejor regalo de navidad que he tenido en años, y es que tu sonrisa, tus ojos, tu voz, son regalos que parecen dignos de ser entregados en navidad, pero siempre los veo la mayoría de los días, estoy muy agradecido de ti y del destino que me hizo poder compartir mucho más tiempo contigo.
+        </div>
+        <div class="pretty-image-area">
+            <img src="navidad.jpg" alt="Imagen Final"> </div>
+    </div>
+    <div style="width: 100%; text-align: center; position: absolute; bottom: 10%; left:0;">
+         <button class="pixel-btn" onclick="finishGame()">Fin del juego</button>
+    </div>
+</div>
+
+<script>
+    /* --- LÓGICA JS (Igual que antes) --- */
+    let giftsOpened = 0;
+    const totalGifts = 3;
+
+    function changeScene(fromId, toId) {
+        document.getElementById(fromId).classList.remove('active');
+        document.getElementById(fromId).classList.add('hidden');
+        setTimeout(() => {
+            document.getElementById(toId).classList.remove('hidden');
+            document.getElementById(toId).classList.add('active');
+        }, 500);
+    }
+    function startTransition() {
+        changeScene('scene-intro', 'scene-trans1');
+        setTimeout(() => changeScene('scene-trans1', 'scene-house'), 3000);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    
+    function openHouseModal() { openModal('modal-house'); }
+    function completeHouseTask() {
+        document.getElementById('npc-dialogue-house').textContent = "Sigamos más adelante.";
+        document.getElementById('arrow-house').style.display = "block";
+    }
+    function goToScene(sceneId) {
+        const currentScene = document.querySelector('.scene.active').id;
+        changeScene(currentScene, sceneId);
+    }
+    function openGift(n, el) {
+        if (!el.classList.contains('shiny-gift')) return;
+        openModal('modal-gift-' + n);
+        el.classList.remove('shiny-gift'); 
+        el.style.filter = "grayscale(80%)"; 
+        giftsOpened++;
+    }
+    function checkGifts() {
+        if (giftsOpened === totalGifts) {
+            document.getElementById('npc-dialogue-tree').textContent = "Vamos a la última localidad.";
+            document.getElementById('arrow-tree').style.display = "block";
+        }
+    }
+    function openFinalModal() {
+        openModal('modal-final');
+        document.getElementById('npc-dialogue-final').parentElement.style.display = 'none';
+    }
+    function finishGame() {
+        closeModal('modal-final');
+        changeScene('scene-final', 'scene-outro');
+    }
+</script>
+
+</body>
+</html>
